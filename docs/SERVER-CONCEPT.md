@@ -110,7 +110,7 @@ The assembled container goes to the bucket and stays there.
 | `GET /messages?after=&limit=` | Parents only. **New** — the protocol has no list endpoint today. The app pages through it to fill and verify its local archive. |
 | `POST /device/checkin` | Box only. One SQL function (`rpc`): update `box_status`, insert `checkins`, clear a `late` alert, return settings + inbox ids — a single database round trip. Runs every minute on mains: ~45 k invocations a month against Pro's 2 M. |
 | `GET /device/status` | Parents only. Last telemetry, `last_checkin_at`, `late`, settings with who-set-what. **New.** |
-| `pg_cron` → `pg_net` → `POST /tick` (shared secret), every minute | Box late (now > `next_due_at`, i.e. 2 × `next_checkin_s`) → alert + push, once. Unplayed > 48 h → push, once. Drop chunk rows of completed messages. Prune `checkins`. **Never** deletes audio, **never** reaps an incomplete upload. |
+| `pg_cron` → `pg_net` → `POST /tick` (shared secret), every minute | Box late (now > `next_due_at`, i.e. the later of 2 × `next_checkin_s` and 60 min) → alert + push, once. Unplayed > 48 h → push, once. Drop chunk rows of completed messages. Prune `checkins`. **Never** deletes audio, **never** reaps an incomplete upload. |
 
 ### PROTOCOL.md v0.3 — what changes first
 

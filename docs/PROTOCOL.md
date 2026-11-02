@@ -300,7 +300,7 @@ content, never a name** ([ADR 0017](decisions/0017-managed-hosting-e2ee.md)).
 | --- | --- | --- | --- |
 | `message` | `complete` succeeds for a message to this parent | `id` | alert, `mutable-content: 1` — the phone fetches, verifies and retitles it |
 | `played` | the box posts `played` for this parent's message | `id` | background, `content-available: 1` |
-| `box_late` | now > 2 × `next_checkin_s` since the last check-in; once per outage | — | alert |
+| `box_late` | silent for the later of 2 × `next_checkin_s` and 60 min since the last check-in; once per outage | — | alert |
 | `fault` | telemetry `fault` becomes non-null; once per fault | `fault` | alert |
 | `battery_low` | `battery_pct` < 20 on battery; once per discharge | `battery_pct` | passive |
 | `unplayed_48h` | a parent's message is unplayed 48 h after `uploaded_at`; once per message | `id` | passive |
@@ -326,8 +326,10 @@ Pushes are hints. The truth is whatever `GET /messages` and
   it is still the modem's signal, not the Wi-Fi's.
 - `mains` — external power present. Not the same as `charging`: a full pack
   on mains is not charging. Selects the poll cadence, unless `locked`.
-- `next_checkin_s` — when the box intends to check in next. The server and
-  the app call the box *late* after 2 × this, not after a fixed interval.
+- `next_checkin_s` — when the box intends to check in next. The app shows the
+  box as *late* after 2 × this. The server's `late` and the `box_late` push wait
+  for the later of that and 60 min, so a flaky link does not page anyone
+  ([ADR 0021](decisions/0021-doorbell.md)).
 - `doorbell` — the doorbell is joined as this check-in is sent. The app says
   "instant" or "every minute"; a doorbell that never joins is visible to an adult.
 - `offline_s` — seconds since the last *successful* check-in, as seen by the

@@ -167,8 +167,8 @@ def t_low():
 check("battery < 20 %: POWER blinks, one battery_low push; < 5 %: shutdown", t_low)
 
 def t_late():
-    # With the doorbell joined (ADR 0021) the check-in backstop is 10 min, so "late" is 20 min.
-    interval = state()["box"]["checkin_interval_s"]
+    # "Late" is the later of 2 × the check-in interval and 60 min (ADR 0021).
+    interval = max(state()["box"]["checkin_interval_s"], 1300)
     before = len([p for p in state()["server"]["pushes"] if p["kind"] == "box_late"])
     try:
         world(server_down=True)

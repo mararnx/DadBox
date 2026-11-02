@@ -28,6 +28,7 @@ from ..state import CHUNK_BYTES
 
 MAX_DURATION_MS = 5 * 60 * 1000
 MAX_MESSAGE_BYTES = 4 * 1024 * 1024
+LATE_FLOOR_S = 3600     # box_late: never sooner than this (ADR 0021)
 DEFAULT_SETTINGS = {
     "poll": {"active_minutes": 1, "active_window_minutes": 90, "idle_minutes": 30, "backstop_minutes": 10},
     "quiet_hours": {"start": "20:00", "end": "07:00", "tz": "Europe/Zurich"},
@@ -345,7 +346,7 @@ class FakeServer:
             raise _Fail(400, "telemetry must be a JSON object")
         self.telemetry = t
         self.last_checkin_at = self._wall()
-        self.next_due_at = self.last_checkin_at + 2 * int(t.get("next_checkin_s") or 60)
+        self.next_due_at = self.last_checkin_at + max(2 * int(t.get("next_checkin_s") or 60), LATE_FLOOR_S)
         if self.alerts.pop("box_late", None):
             pass
         if isinstance(t.get("fault"), str):

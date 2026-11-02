@@ -98,6 +98,22 @@ def test_box_late_alert_once_per_outage():
     Client(srv.transport("box")).checkin({"next_checkin_s": 60})
     srv.tick()
     assert not [p for p in srv.pushes if p["kind"] == "box_late"]
-    clock.skip(130)
+    clock.skip(130)                         # a blip on 1-minute polling pages nobody (ADR 0021)
+    srv.tick()
+    assert not [p for p in srv.pushes if p["kind"] == "box_late"]
+    clock.skip(3600)
     srv.tick(); srv.tick()
+    assert len([p for p in srv.pushes if p["kind"] == "box_late"]) == 1
+
+
+def test_box_late_waits_for_a_long_check_in_interval():
+    from dadbox.clock import FakeClock
+    clock = FakeClock(wall=1_800_000_000.0)
+    srv = FakeServer(clock)
+    Client(srv.transport("box")).checkin({"next_checkin_s": 3600})    # 2 × interval beats the 60 min floor
+    clock.skip(5000)
+    srv.tick()
+    assert not [p for p in srv.pushes if p["kind"] == "box_late"]
+    clock.skip(2300)
+    srv.tick()
     assert len([p for p in srv.pushes if p["kind"] == "box_late"]) == 1

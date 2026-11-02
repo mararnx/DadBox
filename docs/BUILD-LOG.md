@@ -2,6 +2,19 @@
 
 Newest entry at the top. One entry per session at the bench.
 
+## 2026-11-02 — `box_late` waits an hour
+
+**Did:** No bench work. The phone had 56 "gone quiet" pushes in 14 days. `box_late`
+now needs the later of 60 min of silence and 2 × `next_checkin_s` (migration
+`20261102120000_box_late_floor`, live; ADR 0021 revised). The app's on-screen "late"
+stays at 2 × `next_checkin_s`, so the app did not change.
+**Learned:** The old limit was 2 min whenever the doorbell was down, and on LTE the
+socket and the check-ins fail together: a blip got the shortest limit. 24 of the 56
+cleared within 5 min. Over the same weeks the signal fell from about -73 to -83 dBm
+and check-ins without the doorbell rose from 21 % to 48 %. Cause not known yet.
+**Next:** Read the box's logs while it is up, to find out why the link flaps. It has
+been silent since 06:21 UTC today; `ssh dadbox` needs Tailscale on the Mac.
+
 ## 2026-10-06 (night) — App and server catch up with the box
 
 **Did:** No bench work; the iOS app and the server caught up with today's

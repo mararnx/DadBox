@@ -124,7 +124,7 @@ Recovery without iCloud: scan the paper copy.
 | Kind | Level | Text | Tap |
 | --- | --- | --- | --- |
 | `message` | active, **own sound** | "New message" *(title rewritten on the phone with the child's name — the server never learns it)* | conversation, at the message |
-| `box_late` | active, default sound | "The box has been silent for 3 h" | Box |
+| `box_late` | active, default sound, after 60 min of silence | "The box has gone quiet" | Box |
 | `fault` | active, default sound | "The box reports a problem: storage" | Box |
 | `battery_low` | passive, once per discharge | "Box battery at 18 %" | Box |
 | `unplayed_48h` | passive, once per message | "Your message from Tuesday hasn't been played" | conversation |

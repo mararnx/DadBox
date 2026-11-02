@@ -1,8 +1,8 @@
 # ADR 0021 — The doorbell: a ring that carries nothing
 
 **Date:** 2026-09-22
-**Status:** accepted 2026-09-22 — revises the mains row of
-[ADR 0015](0015-adaptive-polling.md); the battery rows are unchanged.
+**Status:** accepted 2026-09-22, `box_late` revised 2026-11-02 — revises the
+mains row of [ADR 0015](0015-adaptive-polling.md); the battery rows are unchanged.
 Implemented in the box, the simulator and the server; the server migration
 went live 2026-10-06 (a settings change rang a joined client in ~0.4 s, 5 of 6;
 the first broadcast on the new topic was missed). The bench measurements
@@ -148,10 +148,13 @@ from the device, and none trusts it alone:
 - **~10× fewer check-ins**: 144 a day instead of 1,440, and the Edge Function
   invocations with them. Heartbeats cost ~3,500 small frames a day on a flat
   data plan.
-- **`box_late` fires later**: at 2 × `next_checkin_s` = 20 min instead of
-  2 min while the doorbell is joined. A box that drops its socket falls back
-  to 1-minute polling and reports that in `next_checkin_s`, so a real outage
-  is still caught; a blip no longer pages anyone.
+- **`box_late` fires after 60 min of silence, or 2 × `next_checkin_s` if that
+  is longer** (revised 2026-11-02). It first fired at 2 × `next_checkin_s`: 20 min
+  with the doorbell joined, but 2 min after the box fell back to 1-minute polling.
+  On a flaky link the socket and the check-ins fail together, so a blip got the
+  shortest limit: 56 pushes in 14 days, 24 of them cleared within 5 min. Replaying
+  those 14 days, a 60 min limit leaves 8. The app's own "late" stays at
+  2 × `next_checkin_s`: a screen can be early, a push cannot.
 - **Telemetry gains `doorbell: true | false`** so the app can say "instant"
   or "every minute", and so a doorbell that never joins in the field is
   visible to an adult.
