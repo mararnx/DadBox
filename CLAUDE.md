@@ -31,6 +31,13 @@ before making assumptions about the design.
 - Claude can't hear, see LEDs, or read a meter: ask the user for exactly that
   observation, nothing more. See `docs/DEV-PROCESS.md`.
 
+## Working on the server and iOS
+
+- Run Supabase commands (`supabase functions deploy`, `supabase db push`) from
+  `server/`, not the repo root.
+- "Deploy" means all of it: Edge Function + `db push` + a TestFlight build (bundle
+  `ma.arnold.dadbox.app`; steps in the iOS TestFlight memory note).
+
 ## Conventions
 
 - **The protocol is the contract.** `docs/PROTOCOL.md` changes first, then the
