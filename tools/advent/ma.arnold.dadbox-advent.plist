@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- DadBox advent episode, sent to the box at 07:01. LaunchAgent for S1's admin user.
+     Installed by tools/advent/install_s1.sh; episodes arrive with push_episodes.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>ma.arnold.dadbox-advent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/admin/dadbox-advent/.venv/bin/python</string>
+    <string>/Users/admin/dadbox-advent/tools/advent/send_episode.py</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>1</integer></dict>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>/Users/admin/Library/Logs/dadbox-advent/send.log</string>
+  <key>StandardErrorPath</key><string>/Users/admin/Library/Logs/dadbox-advent/send.log</string>
+</dict>
+</plist>

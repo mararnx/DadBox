@@ -58,3 +58,7 @@ DerivedData/
 
 # --- Claude desktop app (machine-specific launch config) ---
 .claude/launch.json
+
+# Advent story: episodes are private, state is local
+tools/advent/episodes/
+tools/advent/state/
