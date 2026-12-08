@@ -82,4 +82,6 @@ before making assumptions about the design.
 - **The box travels in a bag.** Presses under 0.5 s are ignored and the travel
   lock (both buttons, 3 s) must keep working (ADR 0016).
 - Quiet hours are enforced on the device, not by the sender's discipline.
-- No transcription, no speech services, no third-party analytics, ever.
+- No transcription, no speech services, no third-party analytics, ever. Nothing
+  anyone says goes to one; a story character's voice made from written text is
+  the one carve-out ([ADR 0027](docs/decisions/0027-story-character-voice.md)).

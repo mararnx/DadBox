@@ -200,7 +200,8 @@ A child's recorded voice is the most sensitive thing in this system.
   app keeps its own copy; deleting is a deliberate act in the app, per message
   ([ADR 0018](decisions/0018-archive-forever.md)). Unplayed messages are
   surfaced, not reaped.
-- No third-party analytics, no cloud transcription, no speech services.
+- No third-party analytics, no cloud transcription, no speech services
+  (scope: [ADR 0027](decisions/0027-story-character-voice.md)).
 - One managed host; the iOS app is the only human-facing client. No
   server-side transcode — the server cannot read the audio.
 - The box is not an archive: the outbox copy goes on the server's

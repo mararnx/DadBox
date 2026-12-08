@@ -391,6 +391,8 @@ There is no mute ([ADR 0020](decisions/0020-no-mute-replay-green-link.md)).
 - Unplayed messages are never reaped; after 48 h the app is told.
 - Telemetry history is not the archive: check-ins are pruned at 30 days.
 - No transcription, no speech services, no third-party analytics anywhere.
+  A parent may send audio made elsewhere from written text
+  ([ADR 0027](decisions/0027-story-character-voice.md)); it is an ordinary message.
 
 ## Open
 

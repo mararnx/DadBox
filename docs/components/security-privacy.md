@@ -21,7 +21,9 @@ public network. Handle it like it matters.
   box's token can fetch **only its own inbox**, never history.
 - The host still sees that messages exist, when, how long, between whom, and
   the box's telemetry. Pushes carry "New message" and an id — never content.
-- No transcription, no speech services, no third-party analytics, ever.
+- No transcription, no speech services, no third-party analytics, ever. A story
+  character's voice from written text is outside this
+  ([ADR 0027](../decisions/0027-story-character-voice.md)).
 
 ## Checked
 
