@@ -134,7 +134,7 @@ def build_two(date: str, piep: Path, one: Path, two: Path) -> Path:
              f"[1:a]aresample=44100,{RADIO},{LEVEL},aformat=channel_layouts=mono[p];{static}[s1];{static}[s2];"
              f"[a][s1][p][s2][b]concat=n=5:v=0:a=1[out]")
     ff("-y", "-i", str(one), "-i", str(piep), "-i", str(two), "-filter_complex", graph, "-map", "[out]",
-       "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", str(out))
+       "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out))
     print(f"wrote {out.relative_to(HERE)}")
     return out
 
@@ -175,7 +175,7 @@ def build_cold(date: str, piep: Path, take: Path | None) -> Path:
     else:
         graph += "[blip][c][p][l]concat=n=4:v=0:a=1[out]"
     ff("-y", *inputs, "-filter_complex", graph, "-map", "[out]",
-       "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", str(out))
+       "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out))
     print(f"wrote {out.relative_to(HERE)}")
     return out
 
@@ -210,7 +210,7 @@ def build(date: str, piep: Path) -> Path:
         graph = (f"[0:a]aresample=44100,{LEVEL},aformat=channel_layouts=mono[a];"
                  f"{voice};{static}[s1];{static}[s2];[s1][p][s2][a]concat=n=4:v=0:a=1[out]")
     ff("-y", "-i", str(take), "-i", str(piep), "-filter_complex", graph, "-map", "[out]",
-       "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", str(out))
+       "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out))
     print(f"wrote {out.relative_to(HERE)}")
     return out
 
@@ -241,7 +241,7 @@ def main() -> None:
                 raw = Path(d) / "raw.mp3"
                 tts(SAMPLE, voice, raw)
                 out = EPISODES / "samples" / f"{n}-{voice}.m4a"
-                ff("-y", "-i", str(raw), "-af", f"{RADIO},{LEVEL}", "-ac", "1", "-c:a", "aac", "-b:a", "64k", str(out))
+                ff("-y", "-i", str(raw), "-af", f"{RADIO},{LEVEL}", "-ac", "1", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out))
                 print(f"{n}: {out.relative_to(HERE)}")
         return
 

@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -51,17 +52,35 @@ def find_episode(date: str) -> Path | None:
     return None
 
 
+def streamable(audio: bytes) -> bool:
+    """The box decodes from a pipe (ffmpeg -i pipe:0), so the moov index must come before mdat."""
+    i = 0
+    while i + 8 <= len(audio):
+        size, kind = struct.unpack(">I4s", audio[i:i + 8])
+        if kind == b"moov":
+            return True
+        if kind == b"mdat" or size < 8:
+            return False
+        i += size
+    return False
+
+
 def as_m4a(src: Path) -> bytes:
-    """AAC-LC mono in M4A (codec 3), what the app sends. An .m4a goes as it is."""
+    """AAC-LC mono in M4A (codec 3), what the app sends, with the index first (faststart)."""
     if src.suffix == ".m4a":
-        return src.read_bytes()
-    if not Path(FFMPEG).exists():
-        sys.exit(f"{src.name}: only .m4a can be sent from a Mac without ffmpeg")
-    with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / "ep.m4a"
-        subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(src), "-ac", "1", "-ar", "44100",
-                        "-c:a", "aac", "-b:a", "64k", str(out)], check=True)
-        return out.read_bytes()
+        audio = src.read_bytes()
+    else:
+        if not Path(FFMPEG).exists():
+            sys.exit(f"{src.name}: only .m4a can be sent from a Mac without ffmpeg")
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "ep.m4a"
+            subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(src), "-ac", "1", "-ar", "44100",
+                            "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out)], check=True)
+            audio = out.read_bytes()
+    if not streamable(audio):
+        log(f"{src.name}: moov after mdat — the box cannot play it from a pipe; rebuild with faststart. Not sent.")
+        sys.exit(3)
+    return audio
 
 
 def duration_ms(src: Path) -> int:
