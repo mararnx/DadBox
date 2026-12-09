@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
+import tempfile
 import threading
 import time
 from typing import Callable, Optional, Tuple
@@ -28,6 +29,7 @@ PIN_AMP_SD = 16                  # MAX98357A SD_MODE — owned by the kernel's v
 PIN_MODEM_PWRKEY = 4             # pin 7, joined to the HAT's pin 7 (P4 = PWR) by one pin from below (ADR 0026); DIP 3 on; high = key pressed
 MODEM_AT_PORT = os.environ.get("DADBOX_MODEM_AT", "/dev/ttyACM0")   # the HAT enumerates as 05c6:9330, AT on ACM0
 ALSA_DEVICE = os.environ.get("DADBOX_ALSA", "default")
+PLAY_TMP = "/dev/shm" if os.path.isdir("/dev/shm") else None   # RAM only; decrypted audio never on the SD card
 DEBOUNCE_S = 0.02
 # Every message to one loudness (EBU R128, -16 LUFS, peaks under -1.5 dBTP): a fixed
 # gain could not cover the ~20 dB between a child close by and one across the room
@@ -267,20 +269,34 @@ class PiAudio:
     def play(self, audio: bytes, codec: int, volume: int, on_end: Callable[[bool], None],
              duration_ms: int = 0) -> Callable[[], None]:
         gain = max(0, min(100, volume)) / 100.0
-        dec = subprocess.Popen(
-            ["ffmpeg", "-v", "error", "-i", "pipe:0", "-af", f"volume={gain}", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        out = subprocess.Popen(["aplay", "-q", "-D", ALSA_DEVICE, "-f", "S16_LE", "-r", str(RATE), "-c", "1", "-t", "raw"],
-                               stdin=dec.stdout)
+        # ffmpeg reads from a file, not a pipe: an M4A whose moov index sits after the
+        # audio (no faststart) needs a seek, and a pipe cannot seek. The file is in RAM
+        # (/dev/shm), readable by this user only, and gone as soon as decoding ends —
+        # decrypted audio never touches the SD card.
+        fd, path = tempfile.mkstemp(prefix="play-", dir=PLAY_TMP)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(audio)
+            dec = subprocess.Popen(
+                ["ffmpeg", "-v", "error", "-i", path, "-af", f"volume={gain}", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+            out = subprocess.Popen(["aplay", "-q", "-D", ALSA_DEVICE, "-f", "S16_LE", "-r", str(RATE), "-c", "1", "-t", "raw"],
+                                   stdin=dec.stdout)
+            dec.stdout.close()                       # aplay holds the read end now
+        except BaseException:
+            os.unlink(path)
+            raise
 
-        def feed():
+        def wait():
             try:
-                dec.stdin.write(audio); dec.stdin.close()
-            except BrokenPipeError:
-                pass
-            rc = out.wait()
-            on_end(rc == 0)
-        threading.Thread(target=feed, daemon=True).start()
+                rc_dec = dec.wait()
+            finally:
+                os.unlink(path)
+            rc_out = out.wait()
+            # A file ffmpeg cannot decode makes aplay exit 0 on an empty stream: that is
+            # a failed play, not a heard one, so the app says "could not play".
+            on_end(rc_dec == 0 and rc_out == 0)
+        threading.Thread(target=wait, daemon=True).start()
 
         def stop():
             for p in (dec, out):
