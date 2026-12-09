@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """build_episode — the parent's take plus Piep's voice, as one episode (ADR 0027).
 
-    build_episode.py [--date 2026-12-09] [--piep-file clip.mp3] [--piep-only]
+    build_episode.py [--date 2026-12-09] [--piep-file clip.mp3] [--piep-only] [--no-papa]
     build_episode.py --voices                 list the account's voices
     build_episode.py --sample VOICE_ID …      one short Piep sample per voice, to choose by ear
 
@@ -180,9 +180,9 @@ def build_cold(date: str, piep: Path, take: Path | None) -> Path:
     return out
 
 
-def build(date: str, piep: Path) -> Path:
+def build(date: str, piep: Path, no_papa: bool = False) -> Path:
     if cold_open(date):
-        if not papa_speaks(date):
+        if no_papa or not papa_speaks(date):
             return build_cold(date, piep, None)
         take = next((p for p in (EPISODES / f"{date}.dad.m4a", EPISODES / f"{date}.dad1.m4a") if p.exists()), None)
         if not take:
@@ -220,6 +220,7 @@ def main() -> None:
     p.add_argument("--date", default=datetime.now(ZoneInfo("Europe/Zurich")).strftime("%Y-%m-%d"))
     p.add_argument("--piep-file", help="use this clip for Piep instead of rendering one")
     p.add_argument("--piep-only", action="store_true", help="render Piep's clip and stop")
+    p.add_argument("--no-papa", action="store_true", help="mix without Papa's ending (a fallback until the take exists)")
     p.add_argument("--voices", action="store_true")
     p.add_argument("--sample", nargs="+", metavar="VOICE_ID")
     a = p.parse_args()
@@ -247,7 +248,7 @@ def main() -> None:
 
     piep = Path(a.piep_file) if a.piep_file else render_piep(a.date)
     if not a.piep_only:
-        build(a.date, piep)
+        build(a.date, piep, no_papa=a.no_papa)
 
 
 if __name__ == "__main__":
