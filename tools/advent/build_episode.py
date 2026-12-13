@@ -12,6 +12,8 @@ Piep speaks). Renders
 Piep with ElevenLabs, gives the voice a radio sound, puts it into the longest
 silence of the take and writes episodes/<date>.m4a for send_episode.py.
 
+{{name}} in the PIEP text cuts in episodes/sfx/name.wav at that point; the sound stays on this Mac.
+
 Only the written PIEP text leaves this Mac; the recording never does.
 The key: Keychain item dadbox.elevenlabs (or ELEVENLABS_API_KEY in tools/advent/.env,
 gitignored). The voice: ELEVENLABS_VOICE_ID in that .env.
@@ -100,11 +102,34 @@ def tts(text: str, voice: str, out: Path) -> None:
     out.write_bytes(r.content)
 
 
+SOUND = re.compile(r"\s*\{\{([\w-]+)\}\}\s*")       # {{name}} in the PIEP text: episodes/sfx/name.wav goes here
+
+
 def render_piep(date: str) -> Path:
-    """Cached by text and voice, so a rebuild costs nothing."""
+    """Cached by text and voice, so a rebuild costs nothing. {{name}} splits the text: the words
+    on either side are rendered apart, and the sound is cut in here, on this Mac."""
     text, voice = piep_text(date), os.environ.get("ELEVENLABS_VOICE_ID", "")
     if not voice:
         sys.exit("ELEVENLABS_VOICE_ID is empty — choose one with --voices / --sample")
+    pieces = SOUND.split(text)                          # words, name, words, name, …, words
+    sounds = [EPISODES / "sfx" / f"{n}.wav" for n in pieces[1::2]]
+    for f in sounds:
+        if not f.exists():
+            sys.exit(f"no sound {f.relative_to(HERE)}")
+    clips = [say(date, t, voice) if t else None for t in pieces[0::2]]
+    if not sounds:
+        return clips[0]
+    parts = [p for pair in zip(clips, sounds + [None]) for p in pair if p]
+    fmt = "aformat=sample_fmts=s16:channel_layouts=mono:sample_rates=44100"
+    graph = "".join(f"[{i}:a]{'' if p in sounds else LEVEL + ','}aresample=44100,{fmt},apad=pad_dur=0.45[a{i}];"
+                    for i, p in enumerate(parts))
+    graph += "".join(f"[a{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1[out]"
+    out = EPISODES / f"{date}.piep.cut.wav"
+    ff("-y", *[x for p in parts for x in ("-i", str(p))], "-filter_complex", graph, "-map", "[out]", str(out))
+    return out
+
+
+def say(date: str, text: str, voice: str) -> Path:
     tag = hashlib.sha256(f"{voice}\n{model()}\n{text}".encode()).hexdigest()[:10]
     out = EPISODES / f"{date}.piep.{tag}.mp3"
     if not out.exists():
@@ -161,8 +186,10 @@ def build_cold(date: str, piep: Path, take: Path | None) -> Path:
     mono = "aformat=channel_layouts=mono:sample_rates=44100"
     crackle = "anoisesrc=d=0.4:c=pink:a=0.10,highpass=f=800,afade=t=in:d=0.05,afade=t=out:st=0.25:d=0.15," + mono
     lost = "anoisesrc=d=1.6:c=pink:a=0.14,highpass=f=600,lowpass=f=5000,afade=t=out:st=0.3:d=1.3," + mono
+    # A clip with sounds cut in is levelled already, word by word; loudnorm again would lift a soft knock.
+    level = "volume=6dB,alimiter=limit=0.84:level=disabled" if piep.name.endswith(".cut.wav") else LEVEL
     graph = (f"[0:a]{mono}[blip];{crackle}[c];"
-             f"[1:a]aresample=44100,{RADIO},{LEVEL},{mono}[p0];"
+             f"[1:a]aresample=44100,{RADIO},{level},{mono}[p0];"
              f"anoisesrc=c=pink:a=0.012,highpass=f=900,lowpass=f=7000,{mono}[hiss];"
              "[p0][hiss]amix=inputs=2:duration=first:normalize=0[p];"
              f"{lost}[l];")
