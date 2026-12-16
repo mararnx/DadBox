@@ -45,3 +45,16 @@ server or the app.
   recording sent to the service.
 - A later story may reuse this; anything wider than a fictional character
   from written text needs a new decision.
+
+## Revision, 16 December 2026: one local transcription
+
+The parent allowed one exception, for one message: the child's 16-second
+answer of 16 December (message `01M9YR2CXFGBHENY7PM2QT41X6`) was transcribed
+**on the parent's Mac, offline**, with whisper.cpp 1.9.6 (Homebrew) and the
+model `ggml-large-v3-turbo-q5_0.bin`. The decrypted audio was written to a
+private temporary folder and deleted right after; the transcript was not
+saved. Nothing went to a service.
+
+This is not a standing permission. Every other answer still reaches the story
+through the parent. Another transcription needs the parent's yes for that
+message, and anything on the box, the server or the app still never uses one.
