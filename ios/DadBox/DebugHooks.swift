@@ -3,7 +3,7 @@ import Foundation
 
 /// Launch arguments for driving the app from `simctl` without touching the screen:
 ///
-///     xcrun simctl launch booted ma.arnold.dadbox.app -demo -play 2 -send-draft -screen box
+///     xcrun simctl launch booted ma.arnold.dadbox.app -demo -ids -play 2 -send-draft -screen box
 ///
 /// Debug builds only. Nothing here exists in a release build.
 extension AppModel {
@@ -12,6 +12,8 @@ extension AppModel {
         func value(_ flag: String) -> String? {
             args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
         }
+        if args.contains("-notifications") { await AppDelegate.askForNotifications() }     // demo skips setup, which asks
+        if args.contains("-ids") { print("debug: ids \(thread.map(\.id).joined(separator: " "))") }
         if let n = value("-play").flatMap(Int.init), thread.indices.contains(n) {
             await toggle(thread[n])
             print("debug: play \(n) → playing=\(player.playingID ?? "nil") notice=\(notice ?? "nil")")

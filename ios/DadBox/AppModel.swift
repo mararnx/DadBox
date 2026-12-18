@@ -2,6 +2,7 @@ import CryptoKit
 import DadBoxKit
 import Observation
 import SwiftUI
+import UserNotifications
 
 @Observable
 final class AppModel {
@@ -140,6 +141,7 @@ final class AppModel {
                 if let fresh = try? await backend.message(id: m.id), fresh != m { try await store.update(fresh) }
             }
             await reload()
+            await clearHeardNotifications()
             // Our `played` may not have reached the server last time. Say it again; it is idempotent.
             for m in thread where m.from == .box && m.state != .played && heard.contains(m.id) {
                 try? await backend.played(id: m.id)
@@ -191,8 +193,27 @@ final class AppModel {
         guard m.from == .box, !heard.contains(m.id), let store else { return }
         try? await store.markHeard(m.id)
         heard.insert(m.id)
+        await clearHeardNotifications()         // before the network: it must work offline too
         try? await backend?.played(id: m.id)
         await refresh()
+    }
+
+    /// A "New message" notification is done once that message has been listened to the end:
+    /// take it off the lock screen and out of Notification Center. Other kinds stay.
+    private func clearHeardNotifications() async {
+        let done = Set(thread.filter { $0.from == .box && ($0.state == .played || heard.contains($0.id)) }.map(\.id))
+        guard !done.isEmpty else { return }
+        let center = UNUserNotificationCenter.current()
+        let stale = await center.deliveredNotifications().compactMap { n -> String? in
+            guard let push = PushPayload(userInfo: n.request.content.userInfo), push.kind == .message,
+                  let id = push.messageID, done.contains(id) else { return nil }
+            return n.request.identifier
+        }
+        guard !stale.isEmpty else { return }
+        center.removeDeliveredNotifications(withIdentifiers: stale)
+        #if DEBUG
+        print("debug: cleared \(stale.count) heard notification(s)")
+        #endif
     }
 
     // MARK: Sending

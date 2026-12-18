@@ -134,6 +134,9 @@ Recovery without iCloud: scan the paper copy.
 - A notification service extension downloads the container and checks its
   GCM tag before the alert shows, so tapping it never waits on a network. It
   shares the Keychain group and app-group container with the app.
+- A `message` notification is taken off the lock screen and out of Notification
+  Center once that message has been listened to the end (or is `played` on the
+  server). The other kinds stay until dismissed.
 - Background pushes are best-effort by Apple's design. The truth is
   re-fetched whenever the app comes to the front; `played` pushes only make
   it feel live.
